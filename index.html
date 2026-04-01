@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <title>志木モデル DX 診断システム</title>
+    <style>
+        :root { --shiki: #2f6b56; --sub: #eaf2ee; --accent: #e63946; }
+        body { background: #f0f4f2; font-family: sans-serif; margin: 0; padding: 20px 10px; line-height: 1.6; color: #333; }
+        .card { background: #fff; border-radius: 28px; padding: 25px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); max-width: 480px; margin: auto; }
+        .box { background: var(--sub); border-radius: 20px; padding: 20px; margin-bottom: 20px; border: 1px solid rgba(47,107,86,0.1); }
+        .title { color: var(--shiki); font-size: 1.6rem; font-weight: 900; text-align: center; margin-bottom: 5px; }
+        .sub-title { text-align: center; font-size: 0.9rem; font-weight: bold; color: #666; margin-bottom: 20px; }
+        .btn { display: flex; align-items: center; justify-content: center; width: 100%; border: none; border-radius: 16px; padding: 20px; font-size: 1.2rem; font-weight: bold; cursor: pointer; color: #fff; text-align: center; margin-bottom: 15px; text-decoration: none; }
+        .btn-yes { background: var(--accent); box-shadow: 0 4px 0 #b91c1c; }
+        .btn-no { background: var(--shiki); box-shadow: 0 4px 0 #1e4638; }
+        .btn-line { background: #06c755; box-shadow: 0 4px 0 #05a346; }
+        .bar-bg { background: #ddd; height: 12px; border-radius: 6px; overflow: hidden; margin: 8px 0; }
+        .bar-fill { background: var(--shiki); height: 100%; transition: width 0.5s; }
+        .video { position: relative; padding-top: 56.25%; background: #000; border-radius: 20px; overflow: hidden; margin-top: 15px; }
+        .video iframe { position: absolute; top: 0; left: 0; width: 100%; height: 100%; border: none; }
+        .tel-link { color: var(--shiki); font-weight: bold; text-decoration: none; font-size: 1.5rem; display: block; margin: 10px 0; }
+    </style>
+</head>
+<body>
+<div id="app" class="card"><div id="view"></div></div>
+
+<script>
+const CONFIG = { GAS: "https://script.google.com/macros/s/AKfycbxv3BKO8YGfDxrEaWTmmMf7eLFs1XkWp_LhGK8Pj414tzoxmK0tzTsLvhTmKJe0lsDZ/exec" };
+const Q = ["家の中の段差や階段が負担か","掃除や片づけを後回しにするか","ゴミ出しが負担か","買い物が負担か","通院や薬の準備が面倒か","家でも動くのがおっくうか","話す機会が減ったか","相談相手が少ないか","家族に本音を言えないか","外出が減ったか","気持ちが内向きか","緊急時の連絡先が不安か","食事の準備が負担か","身の回りを後回しか","薬の管理が不安か","支払いを後回しか","郵便物を見ないか","家の手入れを放置か","通帳管理が不安か","相続の整理未完了か","税金支払いが不安か","金銭相談しにくいか","重要書類が未整理か","もの忘れ不安か","入院時の家管理が不安か","家をどうするか未相談か","希望の整理未完了か","死後の家残り不安か","空き家化が不安か","今準備しないと家族困るか"];
+let cur = -1, ans = [];
+
+function render() {
+    const v = document.getElementById("view");
+    if (cur === -1) {
+        v.innerHTML = `
+            <div class="title">志木モデル DX</div>
+            <div class="sub-title">〜 空き家は突然、生まれない 〜</div>
+            <div class="box">
+                <p style="font-size:0.95rem; margin:0;">
+                <b>山口氏 提言：</b><br>
+                空き家問題は「住んでいる人の暮らしの変化」から始まります。本診断は、介護保険のロジックを応用し、生活・健康・お金など6つの分野から「火種」を早期発見します。<br><br>
+                社会福祉士をハブとし、専門職が連携してあなたと家を守る。それが志木市の未来を作る「志木モデル」です。
+                </p>
+            </div>
+            <button class="btn btn-no" onclick="cur=0;render()">診断を開始する</button>
+        `; return;
+    }
+    if (cur >= 30) { showResult(); return; }
+    v.innerHTML = `<b>${cur+1} / 30</b><div class="bar-bg"><div class="bar-fill" style="width:${(cur/30)*100}%"></div></div><p style="font-size:1.3rem; font-weight:800; min-height:100px; margin:20px 0;">${Q[cur]}</p><button class="btn btn-yes" onclick="save(1)">はい</button><button class="btn btn-no" onclick="save(0)">いいえ</button>`;
+}
+function save(n) { ans.push(n); cur++; render(); }
+
+async function showResult() {
+    document.getElementById("view").innerHTML = "<div style='text-align:center; padding:40px 0;'><h3>AI解析中...</h3><p>志木モデルに基づき分析しています</p></div>";
+    const res = await fetch(CONFIG.GAS, { method: "POST", body: JSON.stringify({ total: ans.reduce((a,b)=>a+b, 0), scores: ans }) }).then(r => r.json());
+    
+    let h = `<div class="title">${res.overallTitle}</div><div class="box" style="text-align:center;"><h2 style="margin:0;">${res.total} / 30点</h2></div>`;
+    h += `<h3>6分野のリスク判定</h3>`;
+    res.cats.forEach(c => { h += `<div class="box" style="padding:10px 20px; margin-bottom:10px;"><b>${c.name}: ${c.score}点</b><div class="bar-bg"><div class="bar-fill" style="width:${c.score*20}%"></div></div></div>`; });
+    
+    h += `<h3>AI整理メッセージ</h3><div class="box"><p style="font-size:0.95rem; white-space:pre-wrap; margin:0;">${res.arrangeComment}</p></div>`;
+    
+    h += `<h3>志木市の公式窓口</h3><div class="box" style="text-align:center;">
+        <b>志木市地域包括支援センター</b><br>
+        <a href="tel:0484731111" class="tel-link">☎ 048-473-1111</a>
+        <small>※「志木モデル診断の結果」とお伝えください</small>
+    </div>`;
+
+    h += `<a href="https://line.me/R/ti/p/@shiki_moriagetai" class="btn btn-line">町内会・地域LINEへ繋がる</a>`;
+    
+    h += `<h3>山口氏による重要解説動画</h3>`;
+    res.videoItems.forEach(vi => { h += `<div class="video"><iframe src="https://www.youtube.com/embed/${vi.vid}"></iframe></div>`; });
+    
+    h += `<button class="btn btn-no" style="margin-top:30px;" onclick="location.reload()">最初に戻る</button>`;
+    document.getElementById("view").innerHTML = h;
+}
+render();
+</script>
+</body>
+</html>
